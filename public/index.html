@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Cards — Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      min-height: 100vh;
+      padding: 40px 24px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    header h1 {
+      font-size: 30px;
+      font-weight: 800;
+      color: #f0f6fc;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #8b949e;
+      font-size: 15px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+      padding: 14px;
+      background: #111827;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+    }
+
+    .controls input,
+    .controls select {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #c9d1d9;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .controls input:focus,
+    .controls select:focus {
+      border-color: #58a6ff;
+    }
+
+    .controls button {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      background: #1f6feb;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .controls button:hover { background: #388bfd; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card-section {
+      width: 100%;
+      background: #111827;
+      border: 1px solid #30363d;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .card-section h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8b949e;
+      margin-bottom: 10px;
+    }
+
+    .card-section img {
+      width: 100%;
+      aspect-ratio: 52 / 30;
+      border-radius: 12px;
+      display: block;
+      border: 1px solid #30363d;
+      background: #0d1117;
+    }
+
+    .copy-block {
+      margin-top: 12px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+    }
+
+    .copy-block code {
+      flex: 1;
+      color: #58a6ff;
+      word-break: break-all;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      line-height: 1.35;
+    }
+
+    .copy-block button {
+      padding: 5px 14px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .copy-block button:hover { background: #30363d; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+  <h1>🃏 GitHub Cards</h1>
+  <p>Live preview of your self-hosted GitHub analytics cards</p>
+</header>
+
+<div class="controls">
+  <input id="username" type="text" placeholder="GitHub username" value="nathija-nimantha" />
+  <select id="theme">
+    <option value="dark">Dark</option>
+    <option value="tokyonight" selected>Tokyo Night</option>
+    <option value="light">Light</option>
+  </select>
+  <button onclick="refresh()">Generate</button>
+</div>
+
+<div class="cards-grid" id="grid">
+  <!-- Populated by JS -->
+</div>
+
+</div>
+
+<script>
+  const BASE = window.location.origin;
+
+  function buildUrl(endpoint, extra = "") {
+    const u = document.getElementById("username").value.trim() || "nathija-nimantha";
+    const t = document.getElementById("theme").value;
+    return `${BASE}/api/${endpoint}?username=${encodeURIComponent(u)}&theme=${t}${extra}`;
+  }
+
+  function copyText(text) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+
+  function markdown(url, alt) {
+    return `![${alt}](${url})`;
+  }
+
+  function renderCard(title, url, alt) {
+    const md = markdown(url, alt);
+    return `
+      <div class="card-section">
+        <h2>${title}</h2>
+        <img src="${url}&t=${Date.now()}" alt="${alt}" />
+        <div class="copy-block">
+          <code>${md}</code>
+          <button onclick="copyText('${md.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+      </div>`;
+  }
+
+  function refresh() {
+    const grid = document.getElementById("grid");
+    const statsUrl  = buildUrl("stats");
+    const langsUrl  = buildUrl("langs", "&count=6");
+    const streakUrl = buildUrl("streak");
+
+    grid.innerHTML =
+      renderCard("Stats Card",          statsUrl,  "GitHub Stats") +
+      renderCard("Top Languages Card",  langsUrl,  "Top Languages") +
+      renderCard("Streak Card",         streakUrl, "GitHub Streak");
+  }
+
+  refresh();
+</script>
+
+</body>
+</html>

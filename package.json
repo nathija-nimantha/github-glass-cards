@@ -1,0 +1,16 @@
+{
+  "name": "github-cards",
+  "version": "1.0.0",
+  "description": "Self-hosted GitHub analytics SVG cards for README profiles",
+  "private": true,
+  "scripts": {
+    "preview": "vercel dev --local --yes"
+  },
+  "devDependencies": {
+    "vercel": "^50.32.5"
+  },
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "lucide-static": "^0.577.0"
+  }
+}
