@@ -172,7 +172,10 @@
 </div>
 
 <script>
-  const BASE = window.location.origin;
+  const PROD_BASE = "https://github-cards-steel.vercel.app";
+  const BASE = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
+    ? window.location.origin
+    : PROD_BASE;
 
   function buildUrl(endpoint, extra = "") {
     const u = document.getElementById("username").value.trim() || "nathija-nimantha";
