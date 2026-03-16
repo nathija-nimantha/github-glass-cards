@@ -1,34 +1,24 @@
 import "dotenv/config";
-import Star from "lucide-static/dist/esm/icons/star.js";
-import GitFork from "lucide-static/dist/esm/icons/git-fork.js";
-import GitCommitHorizontal from "lucide-static/dist/esm/icons/git-commit-horizontal.js";
-import GitPullRequest from "lucide-static/dist/esm/icons/git-pull-request.js";
-import Bug from "lucide-static/dist/esm/icons/bug.js";
-import FolderGit2 from "lucide-static/dist/esm/icons/folder-git-2.js";
-import Users from "lucide-static/dist/esm/icons/users.js";
-import ChartLine from "lucide-static/dist/esm/icons/chart-line.js";
-import Flame from "lucide-static/dist/esm/icons/flame.js";
-import Trophy from "lucide-static/dist/esm/icons/trophy.js";
-import Zap from "lucide-static/dist/esm/icons/zap.js";
-import Code2 from "lucide-static/dist/esm/icons/code-xml.js";
-import CircleDot from "lucide-static/dist/esm/icons/circle-dot.js";
+import LucideCjs from "lucide-static/dist/cjs/lucide-static.js";
 
 // Shared utilities used by all card endpoints
 
+const Lucide = LucideCjs?.default || LucideCjs;
+
 const LUCIDE_ICONS = {
-  star: Star,
-  fork: GitFork,
-  commit: GitCommitHorizontal,
-  pr: GitPullRequest,
-  issue: Bug,
-  repo: FolderGit2,
-  people: Users,
-  graph: ChartLine,
-  flame: Flame,
-  trophy: Trophy,
-  zap: Zap,
-  code: Code2,
-  lang: CircleDot,
+  star: Lucide.Star,
+  fork: Lucide.GitFork,
+  commit: Lucide.GitCommitHorizontal,
+  pr: Lucide.GitPullRequest,
+  issue: Lucide.Bug,
+  repo: Lucide.FolderGit2,
+  people: Lucide.Users,
+  graph: Lucide.ChartLine,
+  flame: Lucide.Flame,
+  trophy: Lucide.Trophy,
+  zap: Lucide.Zap,
+  code: Lucide.CodeXml,
+  lang: Lucide.CircleDot,
 };
 
 function getSvgInner(svg = "") {
