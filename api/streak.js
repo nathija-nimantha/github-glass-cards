@@ -1,4 +1,4 @@
-import { getTheme, escapeXml, sendErrorSvg, sendSvg, svgIcon } from "./_shared.js";
+import { getTheme, escapeXml, fetchGitHub, sendErrorSvg, sendSvg, svgIcon } from "./_shared.js";
 
 // GitHub's REST contributions API doesn't expose streak directly.
 // We use the contribution calendar GraphQL to compute current streak.
@@ -61,17 +61,9 @@ export default async function handler(req, res) {
   if (!username) return sendErrorSvg(res, "?username= is required", themeName);
   if (!token)    return sendErrorSvg(res, "GITHUB_TOKEN is not set", themeName);
 
-  const body = JSON.stringify({ query: QUERY, variables: { login: username } });
-  const ghRes = await fetch("https://api.github.com/graphql", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body,
-  });
-  const data = await ghRes.json();
-  const user = data?.data?.user;
+  const { data, error } = await fetchGitHub(QUERY, { login: username }, token);
+  if (error) return sendErrorSvg(res, error, themeName);
+  const user = data?.user;
   if (!user) return sendErrorSvg(res, `User "${username}" not found`, themeName);
 
   const calendar = user.contributionsCollection.contributionCalendar;

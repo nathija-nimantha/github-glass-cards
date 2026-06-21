@@ -48,8 +48,9 @@ export default async function handler(req, res) {
   if (!username) return sendErrorSvg(res, "?username= is required", themeName);
   if (!token)    return sendErrorSvg(res, "GITHUB_TOKEN is not set", themeName);
 
-  const data = await fetchGitHub(QUERY, { login: username }, token);
-  const user = data?.data?.user;
+  const { data, error } = await fetchGitHub(QUERY, { login: username }, token);
+  if (error) return sendErrorSvg(res, error, themeName);
+  const user = data?.user;
   if (!user) return sendErrorSvg(res, `User "${username}" not found`, themeName);
 
   const repos  = user.repositories;

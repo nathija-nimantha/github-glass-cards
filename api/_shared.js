@@ -107,16 +107,53 @@ export function sendErrorSvg(res, message, theme = "dark", maxAge = 0) {
   sendSvg(res, errorSvg(message, theme), maxAge);
 }
 
+/**
+ * Query the GitHub GraphQL API and normalise failures into a readable error.
+ *
+ * Returns `{ data, error }`:
+ *   - `error` is a human-readable string when the request failed (bad token,
+ *     rate limit, GraphQL error, network error) and `data` is null.
+ *   - `data` is the GraphQL `data` object on success and `error` is null.
+ *
+ * Without this, an invalid token (HTTP 401 "Bad credentials") leaves
+ * `data.user` undefined, which callers used to report as "User not found" —
+ * a misleading message that masks a token/config problem.
+ */
 export async function fetchGitHub(query, variables, token) {
-  const res = await fetch("https://api.github.com/graphql", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-  return res.json();
+  let res;
+  try {
+    res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+  } catch {
+    return { data: null, error: "Could not reach the GitHub API" };
+  }
+
+  let json = {};
+  try {
+    json = await res.json();
+  } catch {
+    json = {};
+  }
+
+  // HTTP-level failures return a REST-style { message } body, not GraphQL data.
+  if (!res.ok) {
+    if (res.status === 401) return { data: null, error: "Invalid GITHUB_TOKEN (bad credentials)" };
+    if (res.status === 403) return { data: null, error: "GitHub token lacks scope or rate limit hit" };
+    return { data: null, error: json?.message || `GitHub API error (${res.status})` };
+  }
+
+  // GraphQL-level errors (e.g. NOT_FOUND for a missing user) come back HTTP 200.
+  if (Array.isArray(json?.errors) && json.errors.length) {
+    return { data: null, error: json.errors[0]?.message || "GitHub GraphQL error" };
+  }
+
+  return { data: json?.data || null, error: null };
 }
 
 export function sendSvg(res, svg, maxAge = 3600) {
