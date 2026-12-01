@@ -2,7 +2,7 @@ import {
   FONT,
   escapeXml,
   fetchGitHub,
-  getTheme,
+  themeFrom,
   sendErrorSvg,
   sendSvg,
   svgIcon,
@@ -887,5 +887,5 @@ export async function serve(req, res, build) {
   if (error) return sendErrorSvg(res, error, themeName);
   if (!data?.user) return sendErrorSvg(res, `User "${username}" not found`, themeName);
 
-  sendSvg(res, build(data.user, getTheme(themeName), req.query));
+  sendSvg(res, build(data.user, themeFrom(req.query), req.query));
 }

@@ -1,7 +1,13 @@
 {
-  "name": "github-cards",
+  "name": "github-glass-cards",
   "version": "1.0.0",
-  "description": "Self-hosted GitHub analytics SVG cards for README profiles",
+  "description": "Self-hosted GitHub profile cards in a macOS liquid-glass style: stats, languages, streak, activity graph, trophies, contribution snake and project cards.",
+  "license": "MIT",
+  "homepage": "https://github-cards-steel.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nathija-nimantha/github-glass-cards.git"
+  },
   "private": true,
   "scripts": {
     "preview": "vercel dev --local --yes"

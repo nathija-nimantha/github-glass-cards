@@ -1,5 +1,5 @@
 import { pill } from "./_cards.js";
-import { getTheme, hasIcon, sendErrorSvg, sendSvg } from "./_shared.js";
+import { hasIcon, sendErrorSvg, sendSvg, themeFrom } from "./_shared.js";
 
 // A glass capsule for links such as LinkedIn or Email.
 //   ?label=  text to show (required)
@@ -12,5 +12,5 @@ export default function handler(req, res) {
   if (!label) return sendErrorSvg(res, "?label= is required", themeName);
   if (icon && !hasIcon(icon)) return sendErrorSvg(res, `Unknown icon "${icon}"`, themeName);
 
-  sendSvg(res, pill(icon, label, getTheme(themeName)), 86400);
+  sendSvg(res, pill(icon, label, themeFrom(req.query)), 86400);
 }

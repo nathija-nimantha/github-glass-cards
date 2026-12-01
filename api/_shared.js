@@ -110,6 +110,33 @@ export function getTheme(name = "dark") {
   return THEMES[name] || THEMES.dark;
 }
 
+// Query parameters that override one colour of the chosen theme, e.g. ?accent=ff6b6b
+const COLOR_PARAMS = ["text", "accent", "green", "orange", "red", "purple"];
+
+/** "fa0" / "#ffaa00" → "#ffaa00"; anything else → null. Always six digits, since alpha is appended later. */
+function parseHex(value) {
+  const hex = String(value || "").trim().replace(/^#/, "");
+  if (/^[0-9a-f]{6}$/i.test(hex)) return `#${hex.toLowerCase()}`;
+  if (/^[0-9a-f]{3}$/i.test(hex)) return `#${[...hex].map((c) => c + c).join("").toLowerCase()}`;
+  return null;
+}
+
+/**
+ * Theme for a request: ?theme= picks the palette, and ?text, ?accent, ?green,
+ * ?orange, ?red, ?purple and ?bg (the window tint) each replace one colour.
+ */
+export function themeFrom(query = {}) {
+  const base = getTheme((query.theme || "dark").trim());
+  const theme = { ...base, glass: { ...base.glass } };
+  for (const key of COLOR_PARAMS) {
+    const color = parseHex(query[key]);
+    if (color) theme[key] = color;
+  }
+  const bg = parseHex(query.bg);
+  if (bg) theme.glass.base = bg;
+  return theme;
+}
+
 export function escapeXml(str = "") {
   return String(str).replace(/[<>&'"]/g, (c) =>
     ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c])

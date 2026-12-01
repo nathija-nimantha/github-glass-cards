@@ -1,5 +1,5 @@
 import { snake } from "./_cards.js";
-import { getTheme, sendErrorSvg, sendSvg } from "./_shared.js";
+import { sendErrorSvg, sendSvg, themeFrom } from "./_shared.js";
 
 const MAX_BYTES = 1_000_000;
 
@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     return sendErrorSvg(res, "Could not fetch the snake SVG", themeName);
   }
 
-  const svg = raw.length <= MAX_BYTES ? snake(username, raw, getTheme(themeName)) : null;
+  const svg = raw.length <= MAX_BYTES ? snake(username, raw, themeFrom(req.query)) : null;
   if (!svg) return sendErrorSvg(res, "That file is not a snk snake SVG", themeName);
 
   // The artwork comes from a third-party repo, so make sure it can only ever

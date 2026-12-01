@@ -1,5 +1,5 @@
 import { project } from "./_cards.js";
-import { fetchGitHub, getTheme, sendErrorSvg, sendSvg } from "./_shared.js";
+import { fetchGitHub, sendErrorSvg, sendSvg, themeFrom } from "./_shared.js";
 
 const QUERY = `
   query($login: String!, $repo: String!) {
@@ -33,5 +33,5 @@ export default async function handler(req, res) {
   const found = data?.repository && !data.repository.isPrivate ? data.repository : null;
   if (!found) return sendErrorSvg(res, error && !/resolve to a Repository/i.test(error) ? error : `Repository "${username}/${repo}" not found`, themeName);
 
-  sendSvg(res, project(found, getTheme(themeName)));
+  sendSvg(res, project(found, themeFrom(req.query)));
 }

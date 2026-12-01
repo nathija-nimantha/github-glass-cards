@@ -1,5 +1,5 @@
 import { pill } from "./_cards.js";
-import { getTheme, sendErrorSvg } from "./_shared.js";
+import { sendErrorSvg, themeFrom } from "./_shared.js";
 
 // Profile view counter as a glass capsule. The count itself is kept by
 // komarev.com/ghpvc (the usual README view counter): every request here is
@@ -27,5 +27,5 @@ export default async function handler(req, res) {
   // Never cache, so each profile visit reaches the counter.
   res.setHeader("Content-Type", "image/svg+xml");
   res.setHeader("Cache-Control", "max-age=0, no-cache, no-store, must-revalidate");
-  res.status(200).send(pill("eye", label, getTheme(themeName), count));
+  res.status(200).send(pill("eye", label, themeFrom(req.query), count));
 }
