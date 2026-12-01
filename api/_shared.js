@@ -57,6 +57,7 @@ export const THEMES = {
     orange: "#ffa657",
     red: "#ff7b72",
     purple: "#d2a8ff",
+    glass: { base: "#0d1117", baseOp: 0.88, fill: 0.06, sheen: 0.12, rim: 0.55, edgeOp: 0.55, glow: 0.38 },
   },
   light: {
     bg: "#ffffff",
@@ -69,6 +70,7 @@ export const THEMES = {
     orange: "#bc4c00",
     red: "#cf222e",
     purple: "#8250df",
+    glass: { base: "#e9edf2", baseOp: 0.92, fill: 0.5, sheen: 0.55, rim: 1, edgeOp: 0.14, glow: 0.3 },
   },
   tokyonight: {
     bg: "#1a1b27",
@@ -81,8 +83,12 @@ export const THEMES = {
     orange: "#ff9e64",
     red: "#f7768e",
     purple: "#bb9af7",
+    glass: { base: "#1a1b27", baseOp: 0.88, fill: 0.06, sheen: 0.12, rim: 0.55, edgeOp: 0.55, glow: 0.38 },
   },
 };
+
+// System font stack: SF Pro on Apple devices, sensible fallbacks elsewhere.
+export const FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Helvetica,Arial,sans-serif";
 
 export function getTheme(name = "dark") {
   return THEMES[name] || THEMES.dark;
@@ -98,8 +104,8 @@ export function errorSvg(message, theme = "dark") {
   const p = getTheme(theme);
   return `<svg width="420" height="80" viewBox="0 0 420 80" xmlns="http://www.w3.org/2000/svg">
   <rect width="420" height="80" fill="${p.bg}" rx="12"/>
-  <text x="20" y="30" fill="${p.red}" font-size="13" font-family="Segoe UI,Arial,sans-serif" font-weight="600">Error</text>
-  <text x="20" y="54" fill="${p.sub}" font-size="12" font-family="Segoe UI,Arial,sans-serif">${escapeXml(message)}</text>
+  <text x="20" y="30" fill="${p.red}" font-size="13" font-family="${FONT}" font-weight="600">Error</text>
+  <text x="20" y="54" fill="${p.sub}" font-size="12" font-family="${FONT}">${escapeXml(message)}</text>
 </svg>`;
 }
 

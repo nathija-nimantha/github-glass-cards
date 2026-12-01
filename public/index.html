@@ -81,7 +81,7 @@
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 24px;
       align-items: start;
     }
@@ -102,13 +102,12 @@
       margin-bottom: 10px;
     }
 
+    .card-section.wide { grid-column: 1 / -1; }
+
     .card-section img {
       width: 100%;
-      aspect-ratio: 52 / 30;
-      border-radius: 12px;
+      height: auto;
       display: block;
-      border: 1px solid #30363d;
-      background: #0d1117;
     }
 
     .copy-block {
@@ -191,10 +190,10 @@
     return `![${alt}](${url})`;
   }
 
-  function renderCard(title, url, alt) {
+  function renderCard(title, url, alt, wide = false) {
     const md = markdown(url, alt);
     return `
-      <div class="card-section">
+      <div class="card-section${wide ? " wide" : ""}">
         <h2>${title}</h2>
         <img src="${url}&t=${Date.now()}" alt="${alt}" />
         <div class="copy-block">
@@ -211,6 +210,9 @@
     const streakUrl = buildUrl("streak");
 
     grid.innerHTML =
+      renderCard("Overview — all three in one window", buildUrl("overview", "&count=6"), "GitHub Performance", true) +
+      renderCard("Contribution Graph", buildUrl("activity", "&days=31"), "Contribution Graph", true) +
+      renderCard("Trophies", buildUrl("trophies"), "GitHub Trophies", true) +
       renderCard("Stats Card",          statsUrl,  "GitHub Stats") +
       renderCard("Top Languages Card",  langsUrl,  "Top Languages") +
       renderCard("Streak Card",         streakUrl, "GitHub Streak");
