@@ -354,15 +354,22 @@ const INSET = 14;                                   // window edge → content
 const GAP = 12;                                     // card → card
 const INNER_W = CARD_W * 3 + GAP * 2;               // content width inside the window
 
+// Space around a window: by default, room for its drop shadow.
+const WINDOW_MARGINS = { x: 14, top: 10, bottom: 30, shadow: true };
+
+// Project cards sit in a README table, where GitHub pads cells 6px top/bottom
+// and 13px left/right and leaves ~4px under an inline image. These margins
+// offset that so the window ends up evenly inset in its cell; the shadow is
+// dropped because it would not fit.
+const PIN_MARGINS = { x: 2, top: 10, bottom: 7, shadow: false };
+
 /**
  * macOS-style window chrome around `body(x, y)`, which draws `bodyH` px of
  * content. `login` fills the toolbar capsule; pass null to leave it out.
  */
-function windowFrame(title, login, bodyH, body, p, innerW = INNER_W) {
+function windowFrame(title, login, bodyH, body, p, innerW = INNER_W, margins = WINDOW_MARGINS) {
   const bar = 46;         // title bar height
-  const mx = 14;          // room around the window for its shadow
-  const mTop = 10;
-  const mBottom = 30;
+  const { x: mx, top: mTop, bottom: mBottom, shadow: hasShadow } = margins;
   const winW = INSET * 2 + innerW;
   const winH = bar + bodyH + INSET;
   const winR = 26;
@@ -392,7 +399,7 @@ function windowFrame(title, login, bodyH, body, p, innerW = INNER_W) {
     </filter>`;
 
   return svgDoc(W, H, `
-  <rect x="${mx}" y="${mTop}" width="${winW}" height="${winH}" rx="${winR}" fill="${g.base}" filter="url(#winShadow)"/>
+  ${hasShadow ? `<rect x="${mx}" y="${mTop}" width="${winW}" height="${winH}" rx="${winR}" fill="${g.base}" filter="url(#winShadow)"/>` : ""}
   ${backdrop(mx, mTop, winW, winH, winR, p, "win")}
   <rect x="${mx}" y="${mTop}" width="${winW}" height="${bar + 40}" rx="${winR}" fill="url(#gSheen)" opacity="0.5"/>
   <rect x="${mx + 0.5}" y="${mTop + 0.5}" width="${winW - 1}" height="${winH - 1}" rx="${winR - 0.5}" fill="none" stroke="#000" stroke-opacity="${g.edgeOp}"/>
@@ -826,7 +833,7 @@ export function project(repo, p) {
   ${desc}
   ${meta}
   ${flag}
-</g>`, p, w);
+</g>`, p, w, PIN_MARGINS);
 }
 
 // ── Request handling ────────────────────────────────────────────────────────
