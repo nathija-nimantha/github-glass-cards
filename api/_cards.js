@@ -570,6 +570,206 @@ export function trophies(user, p) {
     }).join("\n  "), p);
 }
 
+// ── Contribution snake ──────────────────────────────────────────────────────
+
+// Classic arcade-snake colours: lime body, darker bands and outline.
+const SNAKE = { body: "#9ccc33", band: "#86b527", edge: "#5f8f1c", tongue: "#dc3b2e", ink: "#1d2415" };
+const SNAKE_W = 12.6;          // body thickness; a grid cell is 16 wide
+const SNAKE_START = 56;        // starting length: snk's original four squares
+const SNAKE_GROWTH = 0.8;      // extra length per contribution eaten: 1/20 cell
+
+/**
+ * Swap snk's four flat squares for an arcade-style snake: one smooth striped
+ * tube with rounded corners and a head that turns to face the way it travels.
+ * It starts four cells long and grows a twentieth of a cell per contribution eaten.
+ *
+ * snk animates the head along its route with CSS keyframes (`s0`) and fades
+ * each contribution cell at the moment it is eaten. From those we recover the
+ * full route and the bite times, draw the route once as a single path, and
+ * animate a stroke dash along it so only the stretch between tail and head
+ * shows.
+ */
+function gameSnake(svg, vb) {
+  const frames = svg.match(/@keyframes s0\{((?:[^{}]*\{[^{}]*\})*)\}/);
+  const duration = Number(svg.match(/\.s\{[^}]*?(\d+)ms/)?.[1]);
+  if (!frames || !duration || !/<rect class="s s0"/.test(svg)) return svg;
+
+  // Head route as time-ordered stops: percent, centre x/y, distance so far.
+  const stops = [];
+  for (const [, times, x, y] of frames[1].matchAll(/([\d.%,\s]+)\{transform:translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)\}/g)) {
+    for (const t of times.split(",")) stops.push({ t: parseFloat(t), x: Number(x) + 8, y: Number(y) + 8 });
+  }
+  stops.sort((a, b) => a.t - b.t);
+  if (stops.length < 2) return svg;
+
+  // The snake starts stretched out to the right of the head, so the path
+  // begins with that lead-in; distances are measured from its far end.
+  stops[0].d = SNAKE_START;
+  for (let k = 1; k < stops.length; k++) {
+    stops[k].d = stops[k - 1].d + Math.abs(stops[k].x - stops[k - 1].x) + Math.abs(stops[k].y - stops[k - 1].y);
+  }
+  const first = stops[0];
+  const final = stops[stops.length - 1];
+  const total = final.d;
+  if (total <= SNAKE_START || final.t <= first.t) return svg;
+  const cellPct = (final.t - first.t) / ((total - SNAKE_START) / 16);
+
+  /** Distance of the head along the path at time `t` (percent). */
+  const headAt = (t) => {
+    if (t <= first.t) return first.d;
+    if (t >= final.t) return total;
+    let k = 1;
+    while (stops[k].t < t) k++;
+    const a = stops[k - 1];
+    const b = stops[k];
+    return a.d + ((t - a.t) / (b.t - a.t || 1)) * (b.d - a.d);
+  };
+
+  // One bite per contribution cell, at the moment snk starts fading it.
+  const bites = [...svg.matchAll(/@keyframes c\w+\{([\d.]+)%\{fill:var\(--c\d\)\}/g)]
+    .map((m) => Number(m[1]))
+    .sort((a, b) => a - b);
+  const grow = cellPct * (SNAKE_GROWTH / 16);   // time the head takes to cover one growth step
+  /** Body length at time `t`: each bite adds its growth while the tail waits. */
+  const lengthAt = (t) => {
+    let len = SNAKE_START;
+    for (const b of bites) {
+      if (t <= b) break;
+      len += SNAKE_GROWTH * Math.min(1, (t - b) / grow);
+    }
+    return len;
+  };
+
+  // Tail and length only change pace at stops and bites, so those are the keyframes.
+  const moments = new Set([0, 100]);
+  for (const stop of stops) moments.add(stop.t);
+  for (const b of bites) { moments.add(b); moments.add(Math.min(100, b + grow)); }
+  const gap = Math.ceil(total + 100);
+  let growth = "";
+  let lastKey = "";
+  for (const t of [...moments].sort((a, b) => a - b)) {
+    const key = t.toFixed(3);
+    if (key === lastKey) continue;
+    lastKey = key;
+    const head = headAt(t);
+    const len = Math.min(lengthAt(t), head);
+    growth += `${key}%{stroke-dasharray:${len.toFixed(1)} ${gap};stroke-dashoffset:${(len - head).toFixed(1)}}`;
+  }
+
+  // Heading per leg, unwrapped so each corner turns the short way round.
+  const headings = [];
+  for (let k = 0; k < stops.length - 1; k++) {
+    const dx = stops[k + 1].x - stops[k].x;
+    const dy = stops[k + 1].y - stops[k].y;
+    const prev = headings.length ? headings[headings.length - 1] : 180;
+    if (!dx && !dy) { headings.push(prev); continue; }
+    const raw = (Math.atan2(dy, dx) * 180) / Math.PI;
+    headings.push(prev + ((((raw - prev) % 360) + 540) % 360) - 180);
+  }
+  const swing = cellPct * 0.3;   // the head swings round over ~⅔ of a cell
+  let turns = `0%{transform:rotate(180deg)}`;
+  for (let k = 0; k < headings.length; k++) {
+    const before = k ? headings[k - 1] : 180;
+    if (headings[k] === before) continue;
+    turns += `${Math.max(0, stops[k].t - swing).toFixed(3)}%{transform:rotate(${before}deg)}`
+      + `${Math.min(100, stops[k].t + swing).toFixed(3)}%{transform:rotate(${headings[k]}deg)}`;
+  }
+  turns += `100%{transform:rotate(${headings[headings.length - 1]}deg)}`;
+
+  let route = `M${first.x + SNAKE_START} ${first.y}H${first.x}`;
+  for (let k = 1; k < stops.length; k++) {
+    if (stops[k].x !== stops[k - 1].x) route += `H${stops[k].x}`;
+    else if (stops[k].y !== stops[k - 1].y) route += `V${stops[k].y}`;
+  }
+
+  // Bands ride with the head. They are laid down in short runs, each switched
+  // on once the body is long enough to reach it, so a band never shows on a
+  // stretch of route the tail has already left (the route often doubles back).
+  const RUN = 56;                                   // four 7-on / 7-off bands
+  const reach = SNAKE_START + SNAKE_GROWTH * bites.length;
+  const runs = Math.ceil(reach / RUN);
+  const origin = runs * RUN;                        // dash pattern starts this far behind the head
+  const slide = `0%,${first.t.toFixed(3)}%{stroke-dashoffset:${origin - first.d}}`
+    + `${final.t.toFixed(3)}%,100%{stroke-dashoffset:${(origin - total).toFixed(1)}}`;
+  let bands = "";
+  let reveals = "";
+  for (let r = 0; r < runs; r++) {
+    const lead = origin - (r + 1) * RUN;
+    const use = `<use href="#kroute" class="kq" stroke-dasharray="0 ${lead} 7 7 7 7 7 7 7 ${gap + origin}"/>`;
+    if (r === 0) { bands += use; continue; }
+    const bite = bites[Math.floor(((r - 1) * RUN) / SNAKE_GROWTH)];   // the bite that grows the body into this run
+    if (bite === undefined) break;
+    reveals += `@keyframes kr${r}{0%{opacity:0}${bite.toFixed(3)}%,100%{opacity:1}}`;
+    bands += `<g style="animation:kr${r} ${duration}ms step-end infinite">${use}</g>`;
+  }
+
+  const c = SNAKE;
+  const css = `<style>`
+    + `.kp{fill:none;stroke-linecap:round;stroke-linejoin:round;animation:kgrow ${duration}ms linear infinite}`
+    + `.kq{fill:none;stroke-linejoin:round;stroke:${c.band};stroke-width:${SNAKE_W};animation:kslide ${duration}ms linear infinite}`
+    + `@keyframes kgrow{${growth}}@keyframes kslide{${slide}}${reveals}`
+    + `.kturn{animation:kturn ${duration}ms linear infinite}@keyframes kturn{${turns}}`
+    + `.ktongue{animation:ktongue 1500ms ease-in-out infinite}@keyframes ktongue{0%,34%,100%{transform:scaleX(0)}46%,86%{transform:scaleX(1)}66%{transform:scaleX(0.75)}}`
+    + `</style>`;
+
+  const body = `
+    <defs><path id="kroute" d="${route}"/></defs>
+    <mask id="kbody" maskUnits="userSpaceOnUse" x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}">
+      <use href="#kroute" class="kp" stroke="#fff" stroke-width="${SNAKE_W}"/>
+    </mask>
+    <use href="#kroute" class="kp" stroke="#000" stroke-opacity="0.24" stroke-width="${SNAKE_W + 1.6}" transform="translate(1.4 2.4)"/>
+    <use href="#kroute" class="kp" stroke="${c.edge}" stroke-width="${SNAKE_W + 1.6}"/>
+    <use href="#kroute" class="kp" stroke="${c.body}" stroke-width="${SNAKE_W}"/>
+    <g mask="url(#kbody)">${bands}</g>`;
+
+  // Head drawn facing +x around its own centre, so rotating it is a plain spin.
+  const head = `
+    <g class="s s0"><g transform="translate(8 8)"><g class="kturn">
+      <g transform="translate(9.4 0)"><path class="ktongue" d="M0 0H3.4L5.6-1.7M3.4 0L5.6 1.7" fill="none" stroke="${c.tongue}" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <path d="M-7.6-5.2C-6.8-8.4-1.4-9 3-7.9C7.6-6.7 10.2-3.7 10.2 0C10.2 3.7 7.6 6.7 3 7.9C-1.4 9-6.8 8.4-7.6 5.2Z" fill="${c.body}" stroke="${c.edge}" stroke-width="0.8" stroke-linejoin="round"/>
+      <circle cx="1.4" cy="-4.5" r="1.5" fill="${c.ink}"/><circle cx="1.4" cy="4.5" r="1.5" fill="${c.ink}"/>
+      <ellipse cx="7.6" cy="-2.1" rx="0.6" ry="0.45" fill="${c.edge}"/><ellipse cx="7.6" cy="2.1" rx="0.6" ry="0.45" fill="${c.edge}"/>
+      <ellipse cx="-2.9" cy="-5.9" rx="0.55" ry="0.4" fill="${c.edge}"/><ellipse cx="-2.9" cy="5.9" rx="0.55" ry="0.4" fill="${c.edge}"/>
+      <ellipse cx="-4.6" cy="-4.2" rx="0.5" ry="0.38" fill="${c.edge}"/><ellipse cx="-4.6" cy="4.2" rx="0.5" ry="0.38" fill="${c.edge}"/>
+    </g></g></g>`;
+
+  // Everything goes where the first original square sat, i.e. above the grid.
+  let placed = false;
+  return svg.replace(/<rect class="s s\d+"[^>]*\/>/g, () => {
+    if (placed) return "";
+    placed = true;
+    return css + body + head;
+  });
+}
+
+/**
+ * Re-skin a Platane/snk snake animation and seat it in a window.
+ * `raw` is the SVG that action generates; returns null if it isn't one.
+ */
+export function snake(login, raw, p) {
+  const doc = raw.match(/^\s*<svg\b([^>]*)>([\s\S]*)<\/svg>\s*$/);
+  const box = doc?.[1].match(/viewBox="\s*(-?[\d.]+)\s+(-?[\d.]+)\s+([\d.]+)\s+([\d.]+)\s*"/);
+  if (!doc || !box || !/:root\{[^}]*\}/.test(doc[2])) return null;
+
+  // snk drives every cell colour from these variables. The cells take the
+  // theme's accent so the green snake stands out against them.
+  const palette = `:root{--cb:${p.text}12;--cs:${SNAKE.body};--ce:${p.text}14;--c0:${p.text}14;`
+    + `--c1:${p.accent}59;--c2:${p.accent}8c;--c3:${p.accent}c4;--c4:${p.accent}}`;
+  const inner = gameSnake(doc[2].replace(/:root\{[^}]*\}/, palette), box.slice(1, 5).map(Number));
+
+  const w = INNER_W;
+  const artW = w - PAD * 2;
+  const artH = artW * (Number(box[4]) / Number(box[3]));
+  const artY = HEADER_H + 4;
+  const h = Math.round(artY + artH + 4);
+
+  return windowFrame("Contribution Snake", login, h, (x, y) =>
+    `<g transform="translate(${x},${y})">${glass(0, 0, w, h, CARD_R, p)}
+  ${cardHeader("Contribution Snake", "Grows a little with every contribution it eats", p, iconBadge("snake", p.green, p, w), w)}
+  <svg x="${PAD}" y="${artY}" width="${artW}" height="${artH.toFixed(2)}" viewBox="${box.slice(1, 5).join(" ")}">${inner}</svg>
+</g>`, p);
+}
+
 // ── Request handling ────────────────────────────────────────────────────────
 
 /** Validate the request, load the profile once, and send whatever `build` draws. */

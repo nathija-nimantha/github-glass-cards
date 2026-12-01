@@ -19,6 +19,7 @@ const LUCIDE_ICONS = {
   zap: Lucide.Zap,
   code: Lucide.CodeXml,
   lang: Lucide.CircleDot,
+  snake: Lucide.Worm,
 };
 
 function getSvgInner(svg = "") {
