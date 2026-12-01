@@ -354,13 +354,16 @@ const INSET = 14;                                   // window edge → content
 const GAP = 12;                                     // card → card
 const INNER_W = CARD_W * 3 + GAP * 2;               // content width inside the window
 
-/** macOS-style window chrome around `body(x, y)`, which draws `bodyH` px of content. */
-function windowFrame(title, login, bodyH, body, p) {
+/**
+ * macOS-style window chrome around `body(x, y)`, which draws `bodyH` px of
+ * content. `login` fills the toolbar capsule; pass null to leave it out.
+ */
+function windowFrame(title, login, bodyH, body, p, innerW = INNER_W) {
   const bar = 46;         // title bar height
   const mx = 14;          // room around the window for its shadow
   const mTop = 10;
   const mBottom = 30;
-  const winW = INSET * 2 + INNER_W;
+  const winW = INSET * 2 + innerW;
   const winH = bar + bodyH + INSET;
   const winR = 26;
   const W = winW + mx * 2;
@@ -374,10 +377,14 @@ function windowFrame(title, login, bodyH, body, p) {
     .join("");
 
   // Floating toolbar capsule on the right, sized to the handle.
-  const handle = `@${clip(login, 39)}`;
+  const handle = `@${clip(login || "", 39)}`;
   const pillW = Math.round(handle.length * 6.3 + 26);
   const pillX = mx + winW - INSET - pillW;
   const pillY = lightsY - 14;
+  const pill = login
+    ? `${glass(pillX, pillY, pillW, 28, 14, p, 1.4)}
+  ${text(pillX + pillW / 2, pillY + 18, handle, { fill: p.text, dim: true, size: 11.5, weight: 500, anchor: "middle" })}`
+    : "";
 
   const shadow = `
     <filter id="winShadow" x="-10%" y="-10%" width="120%" height="130%">
@@ -393,8 +400,7 @@ function windowFrame(title, login, bodyH, body, p) {
 
   ${lights}
   ${text(mx + winW / 2, lightsY + 4.5, title, { fill: p.text, size: 13, weight: 600, anchor: "middle" })}
-  ${glass(pillX, pillY, pillW, 28, 14, p, 1.4)}
-  ${text(pillX + pillW / 2, pillY + 18, handle, { fill: p.text, dim: true, size: 11.5, weight: 500, anchor: "middle" })}
+  ${pill}
 
   ${body(mx + INSET, mTop + bar)}`, p, shadow);
 }
@@ -768,6 +774,59 @@ export function snake(login, raw, p) {
   ${cardHeader("Contribution Snake", "Grows a little with every contribution it eats", p, iconBadge("snake", p.green, p, w), w)}
   <svg x="${PAD}" y="${artY}" width="${artW}" height="${artH.toFixed(2)}" viewBox="${box.slice(1, 5).join(" ")}">${inner}</svg>
 </g>`, p);
+}
+
+// ── Project (pinned repo) card ──────────────────────────────────────────────
+
+/** Greedy word wrap by character count; the last line is ellipsised if text remains. */
+function wrap(str, perLine, maxLines) {
+  const lines = [];
+  let line = "";
+  for (const word of String(str).split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (next.length <= perLine) { line = next; continue; }
+    if (lines.length === maxLines - 1) { line = `${clip(next, perLine)}`; if (!line.endsWith("…")) line += "…"; lines.push(line); return lines; }
+    if (line) lines.push(line);
+    line = clip(word, perLine);
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** One repository in its own small window: description, language, stars, forks. */
+export function project(repo, p) {
+  const w = 404;
+  const h = 112;
+  const lines = wrap(repo.description || "No description provided.", 62, 3);
+  const desc = lines.map((l, i) => text(PAD, 27 + i * 17, l, { fill: p.text, dim: true, size: 12 })).join("\n  ");
+
+  const metaY = h - 18;
+  let x = PAD;
+  let meta = "";
+  if (repo.primaryLanguage) {
+    const name = clip(repo.primaryLanguage.name, 18);
+    meta += `<circle cx="${x + 5}" cy="${metaY - 4}" r="4.5" fill="${escapeXml(repo.primaryLanguage.color || "#858585")}"/>
+  <circle cx="${x + 5}" cy="${metaY - 4}" r="4.5" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="0.75"/>
+  ${text(x + 16, metaY, name, { fill: p.text, size: 12 })}`;
+    x += 16 + name.length * 6.6 + 18;
+  }
+  for (const [icon, value, color] of [["star", repo.stargazerCount, p.orange], ["fork", repo.forkCount, p.purple]]) {
+    const label = fmt(value);
+    meta += `
+  ${svgIcon(icon, x, metaY - 11, color, 13)}
+  ${text(x + 18, metaY, label, { fill: p.text, size: 12, weight: 600 })}`;
+    x += 18 + label.length * 7 + 16;
+  }
+  const flag = repo.isArchived
+    ? `${glass(w - PAD - 62, metaY - 15, 62, 21, 10.5, p, 1.4)}${text(w - PAD - 31, metaY - 0.5, "Archived", { fill: p.text, dim: true, size: 10.5, weight: 500, anchor: "middle" })}`
+    : "";
+
+  return windowFrame(clip(repo.name, 40), null, h, (wx, wy) =>
+    `<g transform="translate(${wx},${wy})">${glass(0, 0, w, h, CARD_R, p)}
+  ${desc}
+  ${meta}
+  ${flag}
+</g>`, p, w);
 }
 
 // ── Request handling ────────────────────────────────────────────────────────
