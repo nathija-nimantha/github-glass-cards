@@ -836,6 +836,42 @@ export function project(repo, p) {
 </g>`, p, w, PIN_MARGINS);
 }
 
+// ── Pill ────────────────────────────────────────────────────────────────────
+
+/**
+ * A small glass capsule: icon, label and an optional emphasised value.
+ * Used for contact links and counters that sit in a row of their own.
+ */
+export function pill(icon, label, p, value = "") {
+  const g = p.glass;
+  const m = 2;                   // breathing room so the rim isn't clipped
+  const h = 34;
+  const name = clip(label, 40);
+  const figure = clip(value, 20);
+  const nameW = name.length * 6.7;
+  const figureW = figure ? figure.length * 7.4 + 8 : 0;
+  const w = Math.round(14 + (icon ? 23 : 0) + nameW + figureW + 18);
+  const midY = m + h / 2;
+  const textX = m + 14 + (icon ? 23 : 0);
+
+  return `<svg width="${w + m * 2}" height="${h + m * 2}" viewBox="0 0 ${w + m * 2} ${h + m * 2}" xmlns="http://www.w3.org/2000/svg" font-family="${FONT}">
+  <defs>${glassDefs(p)}
+    <linearGradient id="pillGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${p.accent}" stop-opacity="${g.glow * 0.6}"/>
+      <stop offset="0.55" stop-color="${p.accent}" stop-opacity="0"/>
+      <stop offset="1" stop-color="${p.green}" stop-opacity="${g.glow * 0.4}"/>
+    </linearGradient>
+  </defs>
+  <rect x="${m}" y="${m}" width="${w}" height="${h}" rx="${h / 2}" fill="${g.base}" fill-opacity="${g.baseOp}"/>
+  <rect x="${m}" y="${m}" width="${w}" height="${h}" rx="${h / 2}" fill="url(#pillGlow)"/>
+  <rect x="${m + 0.5}" y="${m + 0.5}" width="${w - 1}" height="${h - 1}" rx="${h / 2 - 0.5}" fill="none" stroke="#000" stroke-opacity="${g.edgeOp}"/>
+  ${glass(m + 1, m + 1, w - 2, h - 2, h / 2 - 1, p)}
+  ${icon ? svgIcon(icon, m + 14, midY - 7.5, p.accent, 15) : ""}
+  ${text(textX, midY + 4.5, name, { fill: p.text, size: 13, weight: 600 })}
+  ${figure ? text(textX + nameW + 8, midY + 4.5, figure, { fill: p.accent, size: 13, weight: 700 }) : ""}
+</svg>`;
+}
+
 // ── Request handling ────────────────────────────────────────────────────────
 
 /** Validate the request, load the profile once, and send whatever `build` draws. */

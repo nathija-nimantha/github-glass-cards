@@ -20,6 +20,16 @@ const LUCIDE_ICONS = {
   code: Lucide.CodeXml,
   lang: Lucide.CircleDot,
   snake: Lucide.Worm,
+  linkedin: Lucide.Linkedin,
+  instagram: Lucide.Instagram,
+  github: Lucide.Github,
+  twitter: Lucide.Twitter,
+  youtube: Lucide.Youtube,
+  facebook: Lucide.Facebook,
+  mail: Lucide.Mail,
+  globe: Lucide.Globe,
+  link: Lucide.Link,
+  eye: Lucide.Eye,
 };
 
 function getSvgInner(svg = "") {
@@ -39,6 +49,11 @@ const LUCIDE_INNER = Object.fromEntries(
  * @param {string} color - stroke color
  * @param {number} size  - rendered icon size in px (Lucide source uses 24 viewBox)
  */
+/** Whether `name` is an icon `svgIcon` can draw. */
+export function hasIcon(name) {
+  return Boolean(LUCIDE_INNER[name]);
+}
+
 export function svgIcon(name, x, y, color, size = 14) {
   const inner = LUCIDE_INNER[name];
   if (!inner) return "";
